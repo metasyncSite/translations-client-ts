@@ -156,6 +156,19 @@ npx translations-push \
   --exclude i18n.json,test.json  # comma-separated files to skip
 ```
 
+After a push the command lists the keys that were new and links to the page in the
+Translation Manager that shows everything the push added or changed:
+
+```
+Done. Total: 523 keys — 2 new, 0 updated.
+
+New keys:
+  + site.reviews
+  + site.hero_title
+
+See everything this push changed: https://translations.example.com/translations/…/imports/…
+```
+
 ### Pull (download translations from Translation Manager → local files)
 
 ```bash
@@ -312,6 +325,10 @@ Pushes one locale's groups to the Translation Manager API.
 | `locale` | `string` | — |
 | `groups` | `LocaleGroups` | — |
 | `overwrite` | `boolean` | `true` |
+| `batch` | `string` (UUID) | — |
+
+Pass the same `batch` for every locale of one push so the Translation Manager records them
+as a single entry in its import history. `translations-push` does this for you.
 
 Returns: `Promise<PushResult>`
 
@@ -364,7 +381,7 @@ import type {
   LocaleLayout,    // 'flat' | 'grouped'
   LocaleData,      // { locale: string, groups: LocaleGroups }
   PushLocaleParams,
-  PushResult,      // { new: number, updated: number, total: number }
+  PushResult,      // { new, updated, total, batch?, new_keys?, new_keys_total?, history_url? }
   PullOptions,
   PushOptions,
 } from '@metasyncsite/translations-client-ts'

@@ -9,6 +9,7 @@ export async function pushLocale({
   locale,
   groups,
   overwrite = true,
+  batch,
 }: PushLocaleParams): Promise<PushResult> {
   const endpoint = `${url.replace(/\/$/, '')}/api/v1/import`
 
@@ -19,7 +20,7 @@ export async function pushLocale({
       Accept: 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ locale, groups, overwrite }),
+    body: JSON.stringify(batch ? { locale, groups, overwrite, batch } : { locale, groups, overwrite }),
   })
 
   if (!response.ok) {

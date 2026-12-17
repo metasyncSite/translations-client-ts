@@ -1,5 +1,6 @@
 export { readLocales, readFlatLayout, readGroupedLayout, detectLayout } from './langReader.js'
 export { pushLocale, fetchJson } from './apiClient.js'
+export { summarizePush, formatPushSummary } from './pushSummary.js'
 export { unflatten, writeGroupedLocale, writeFlatLocale, assertSafeSegment } from './langWriter.js'
 export type {
   FlatKeys,
@@ -8,6 +9,7 @@ export type {
   LocaleData,
   PushLocaleParams,
   PushResult,
+  PushSummary,
   PullOptions,
   PushOptions,
 } from './types.js'

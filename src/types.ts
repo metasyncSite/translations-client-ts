@@ -25,6 +25,11 @@ export interface PushLocaleParams {
   groups: LocaleGroups
   /** When true, existing keys will be overwritten. Defaults to true. */
   overwrite?: boolean
+  /**
+   * UUID shared by every locale of one push, so the Translation Manager shows
+   * them as a single entry in its import history. Omit to get an entry per call.
+   */
+  batch?: string
 }
 
 /** Response from the Translation Manager import endpoint. */
@@ -32,6 +37,24 @@ export interface PushResult {
   new: number
   updated: number
   total: number
+  /** Batch id the import was recorded under. Absent on servers without import history. */
+  batch?: string
+  /** Keys this import created, as `group.key` (capped by the server). */
+  new_keys?: string[]
+  /** Number of keys created, including those beyond the cap of `new_keys`. */
+  new_keys_total?: number
+  /** Page in the Translation Manager listing everything this push changed. */
+  history_url?: string
+}
+
+/** What one push added, collected over the locales it sent. */
+export interface PushSummary {
+  /** Unique new keys, in the order the server reported them. */
+  newKeys: string[]
+  /** New keys the server counted but did not list. */
+  hiddenCount: number
+  /** Link to the push in the import history, if the server has one. */
+  historyUrl: string | null
 }
 
 /** Parameters for pullLocale() / the pull CLI. */

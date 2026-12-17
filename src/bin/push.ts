@@ -2,8 +2,11 @@
 
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve, join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { readLocales } from '../langReader.js'
 import { pushLocale } from '../apiClient.js'
+import { summarizePush, formatPushSummary } from '../pushSummary.js'
+import type { PushResult } from '../types.js'
 
 interface ParsedArgs {
   flags: Record<string, string | boolean>
@@ -121,6 +124,9 @@ async function main(): Promise<void> {
   let totalUpdated = 0
   let totalKeys = 0
   const failed: string[] = []
+  const results: PushResult[] = []
+  // One id for the whole run, so the locales show up as a single push in the import history.
+  const batch = randomUUID()
 
   for (const { locale, groups } of locales) {
     const keyCount = Object.values(groups).reduce((sum, g) => sum + Object.keys(g).length, 0)
@@ -131,7 +137,8 @@ async function main(): Promise<void> {
     }
 
     try {
-      const data = await pushLocale({ url, token, locale, groups, overwrite })
+      const data = await pushLocale({ url, token, locale, groups, overwrite, batch })
+      results.push(data)
       totalNew += data.new ?? 0
       totalUpdated += data.updated ?? 0
       totalKeys += data.total ?? keyCount
@@ -153,6 +160,10 @@ async function main(): Promise<void> {
 
   if (!dryRun) {
     console.log(`\nDone. Total: ${totalKeys} keys — ${totalNew} new, ${totalUpdated} updated.`)
+
+    for (const line of formatPushSummary(summarizePush(results))) {
+      console.log(line)
+    }
   }
 }
 

@@ -2,6 +2,33 @@
 
 All notable changes to this package are documented here.
 
+## 1.2.0
+
+Works with the import history of the Translation Manager: every push is recorded with the
+keys it added and the values it changed. Older servers ignore the new field and simply do
+not return the extra data, so the command keeps working against them unchanged.
+
+### Added
+
+- **One push, one history entry.** `translations-push` sends the same `batch` id with every
+  locale of a run, so the Translation Manager shows them as a single push instead of one
+  entry per locale.
+- **New keys are listed after the push**, followed by a link to the page showing everything
+  the push changed:
+
+  ```
+  New keys:
+    + site.reviews
+    + site.hero_title
+
+  See everything this push changed: https://translation.metasync.site/translations/…/imports/…
+  ```
+
+  At most 50 keys are printed; the rest are counted (`… and N more`).
+- `pushLocale()` accepts an optional `batch` (UUID). `PushResult` gains the optional
+  `batch`, `new_keys`, `new_keys_total` and `history_url`.
+- `summarizePush()` and `formatPushSummary()` are exported for callers of the programmatic API.
+
 ## 1.1.0
 
 Translations are edited in the Translation Manager UI — **[translation.metasync.site](https://translation.metasync.site/)**.
