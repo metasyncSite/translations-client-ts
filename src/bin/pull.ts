@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { detectLayout } from '../langReader.js'
 import { writeGroupedLocale, writeFlatLocale } from '../langWriter.js'
-import { fetchJson } from '../apiClient.js'
+import { fetchJson, resolveRequestOptions } from '../apiClient.js'
 import type { LocaleLayout, LocaleGroups } from '../types.js'
 
 interface ParsedArgs {
@@ -119,6 +119,10 @@ async function main(): Promise<void> {
   const onlyLocale = (flags['locale'] as string | undefined) ?? null
   const dryRun = flags['dryRun'] === true || flags['dryRun'] === 'true'
   const forcedLayout = (flags['layout'] as LocaleLayout | undefined) ?? null
+  const requestOptions = resolveRequestOptions({
+    timeoutSeconds: Number(flags['timeout']) || undefined,
+    attempts: Number(flags['retries']) || undefined,
+  })
 
   if (!url || !token) {
     console.error('Error: TRANSLATIONS_URL and TRANSLATIONS_TOKEN are required.')
@@ -127,7 +131,7 @@ async function main(): Promise<void> {
 
   const base = url.replace(/\/$/, '')
 
-  const langData = await fetchJson<LanguagesResponse>(`${base}/api/v1/languages`, token)
+  const langData = await fetchJson<LanguagesResponse>(`${base}/api/v1/languages`, token, requestOptions)
   let locales = langData.data.map((l) => l.code)
 
   if (onlyLocale) {
@@ -153,6 +157,7 @@ async function main(): Promise<void> {
       const data = await fetchJson<TranslationsResponse>(
         `${base}/api/v1/translations/${locale}?format=nested`,
         token,
+        requestOptions,
       )
 
       const groups = asGroups(data?.data)

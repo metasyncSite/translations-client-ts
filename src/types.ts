@@ -13,8 +13,19 @@ export interface LocaleData {
   groups: LocaleGroups
 }
 
+/** Timeout and retry settings for a request to the Translation Manager. */
+export interface RequestOptions {
+  /** Seconds to wait for one request. Defaults to TRANSLATIONS_TIMEOUT, then 300. */
+  timeoutSeconds?: number
+  /**
+   * Attempts per request when the connection fails or times out. HTTP errors are not
+   * retried. Defaults to TRANSLATIONS_RETRIES, then 2. Imports are idempotent.
+   */
+  attempts?: number
+}
+
 /** Parameters for pushLocale(). */
-export interface PushLocaleParams {
+export interface PushLocaleParams extends RequestOptions {
   /** Base URL of the Translation Manager (e.g. https://translations.example.com). */
   url: string
   /** API bearer token. */

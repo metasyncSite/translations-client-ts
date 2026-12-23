@@ -2,6 +2,22 @@
 
 All notable changes to this package are documented here.
 
+## 1.2.1
+
+### Fixed
+
+- **A slow or dropped connection could hang a push or pull.** Requests had no timeout of
+  their own and were never retried. Every request now has a timeout (300 s by default) and
+  is retried once on a connection error or timeout. HTTP error responses are not retried.
+
+### Added
+
+- `--timeout <seconds>` and `--retries <attempts>` for both commands, and the matching
+  `TRANSLATIONS_TIMEOUT` / `TRANSLATIONS_RETRIES` environment variables.
+- `pushLocale()` accepts `timeoutSeconds` and `attempts`; `fetchJson()` takes them as a
+  third argument. `resolveRequestOptions()` and the `RequestOptions` type are exported.
+- An animated diagram of the push → translate → pull flow in the README.
+
 ## 1.2.0
 
 Works with the import history of the Translation Manager: every push is recorded with the

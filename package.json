@@ -1,6 +1,6 @@
 {
   "name": "@metasyncsite/translations-client-ts",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Push/pull i18n translations (Vue, React, Next.js, etc.) to the MetaSyncSite Translation Manager — TypeScript edition",
   "type": "module",
   "engines": {

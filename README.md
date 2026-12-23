@@ -4,6 +4,10 @@ TypeScript client for pushing and pulling i18n translations to/from the Translat
 
 Translations themselves are edited in the Translation Manager UI — **[translation.metasync.site](https://translation.metasync.site/)**. Translators work there, this package moves the result in and out of your `locales/` directory. No hosting required to try it.
 
+<p align="center">
+  <img src="docs/flow.svg" alt="translations-push sends your locale keys to the Translation Manager, translators and AI fill in the other languages, translations-pull writes the finished files back into your locales directory" width="900">
+</p>
+
 ---
 
 ## Requirements
@@ -129,7 +133,13 @@ Add to your project's `.env`:
 TRANSLATIONS_URL=https://translations.example.com
 TRANSLATIONS_TOKEN=your-api-token
 TRANSLATIONS_LOCALES_PATH=src/locales   # optional, default: src/locales
+TRANSLATIONS_TIMEOUT=300                # optional, seconds per request
+TRANSLATIONS_RETRIES=2                  # optional, attempts per request on connection errors and timeouts
 ```
+
+A locale that fails (HTTP error, timeout or connection error) is reported and skipped; the
+other locales are still processed, and the command exits `1` listing the failed locales.
+HTTP errors are not retried. Imports are idempotent, so a retried push does not duplicate keys.
 
 ---
 
@@ -153,6 +163,8 @@ npx translations-push \
   --locale en \          # push only this locale (optional)
   --overwrite true \     # overwrite existing keys (default: true)
   --dry-run \            # preview without sending
+  --timeout 300 \        # seconds per request (default: 300)
+  --retries 2 \          # attempts on connection errors (default: 2)
   --exclude i18n.json,test.json  # comma-separated files to skip
 ```
 
@@ -184,6 +196,8 @@ npx translations-pull \
   --path src/locales \
   --locale de \          # pull only this locale (optional)
   --layout grouped \     # force layout: flat | grouped (optional, auto-detected)
+  --timeout 300 \        # seconds per request (default: 300)
+  --retries 2 \          # attempts on connection errors (default: 2)
   --dry-run              # preview without writing files
 ```
 

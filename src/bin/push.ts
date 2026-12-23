@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { readLocales } from '../langReader.js'
-import { pushLocale } from '../apiClient.js'
+import { pushLocale, resolveRequestOptions } from '../apiClient.js'
 import { summarizePush, formatPushSummary } from '../pushSummary.js'
 import type { PushResult } from '../types.js'
 
@@ -91,6 +91,10 @@ async function main(): Promise<void> {
   const dryRun = flags['dryRun'] === true || flags['dryRun'] === 'true'
   const excludeFiles =
     typeof flags['exclude'] === 'string' ? flags['exclude'].split(',') : []
+  const requestOptions = resolveRequestOptions({
+    timeoutSeconds: Number(flags['timeout']) || undefined,
+    attempts: Number(flags['retries']) || undefined,
+  })
 
   if (!url || !token) {
     console.error('Error: TRANSLATIONS_URL and TRANSLATIONS_TOKEN are required.')
@@ -137,7 +141,7 @@ async function main(): Promise<void> {
     }
 
     try {
-      const data = await pushLocale({ url, token, locale, groups, overwrite, batch })
+      const data = await pushLocale({ url, token, locale, groups, overwrite, batch, ...requestOptions })
       results.push(data)
       totalNew += data.new ?? 0
       totalUpdated += data.updated ?? 0
