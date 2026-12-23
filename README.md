@@ -1,6 +1,8 @@
-# @metasyncsite/translations-client-ts
+# Translations Client for JavaScript & TypeScript
 
-TypeScript client for pushing and pulling i18n translations to/from the Translation Manager. Works with any Node.js project: Vue, React, Next.js, Nuxt, etc.
+[![npm](https://img.shields.io/npm/v/@metasyncsite/translations-client-ts)](https://www.npmjs.com/package/@metasyncsite/translations-client-ts)
+
+`@metasyncsite/translations-client-ts` is a TypeScript client for pushing and pulling i18n translations to/from the Translation Manager. Works with any Node.js project: Vue, React, Next.js, Nuxt, etc.
 
 Translations themselves are edited in the Translation Manager UI — **[translation.metasync.site](https://translation.metasync.site/)**. Translators work there, this package moves the result in and out of your `locales/` directory. No hosting required to try it.
 
