@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { detectLayout } from '../langReader.js'
 import { writeGroupedLocale, writeFlatLocale } from '../langWriter.js'
+import { resolveGroupPrefix, takeGroupPrefix } from '../groupPrefix.js'
 import { fetchJson, resolveRequestOptions } from '../apiClient.js'
 import type { LocaleLayout, LocaleGroups } from '../types.js'
 
@@ -121,6 +122,7 @@ async function main(): Promise<void> {
     typeof flags['skipLocale'] === 'string'
       ? flags['skipLocale'].split(',').map((code) => code.trim())
       : []
+  const groupPrefix = resolveGroupPrefix(flags['prefix'])
   const dryRun = flags['dryRun'] === true || flags['dryRun'] === 'true'
   const forcedLayout = (flags['layout'] as LocaleLayout | undefined) ?? null
   const requestOptions = resolveRequestOptions({
@@ -177,7 +179,14 @@ async function main(): Promise<void> {
         requestOptions,
       )
 
-      const groups = asGroups(data?.data)
+      const groups = takeGroupPrefix(asGroups(data?.data), groupPrefix)
+
+      if (groupPrefix !== '' && Object.keys(groups).length === 0) {
+        // Another prefix than the one it was pushed with, or nothing pushed for this locale yet:
+        // in the flat layout an empty file would be written over the good one.
+        throw new Error(`no groups with the prefix "${groupPrefix}".`)
+      }
+
       const keyCount = countKeys(groups)
 
       if (dryRun) {

@@ -135,6 +135,7 @@ Add to your project's `.env`:
 TRANSLATIONS_URL=https://translations.example.com
 TRANSLATIONS_TOKEN=your-api-token
 TRANSLATIONS_LOCALES_PATH=src/locales   # optional, default: src/locales
+TRANSLATIONS_PREFIX=app-                # optional, see "Several applications in one project"
 TRANSLATIONS_TIMEOUT=300                # optional, seconds per request
 TRANSLATIONS_RETRIES=2                  # optional, attempts per request on connection errors and timeouts
 ```
@@ -163,6 +164,7 @@ npx translations-push \
   --token your-api-token \
   --path src/locales \
   --locale en \          # push only this locale (optional)
+  --prefix app- \        # put before the names of the groups (optional)
   --overwrite true \     # overwrite existing keys (default: true)
   --dry-run \            # preview without sending
   --timeout 300 \        # seconds per request (default: 300)
@@ -198,6 +200,7 @@ npx translations-pull \
   --path src/locales \
   --locale de \          # pull only this locale (optional)
   --skip-locale uk \     # leave these locales' files alone, comma-separated (optional)
+  --prefix app- \        # pull only the groups with this prefix (optional)
   --layout grouped \     # force layout: flat | grouped (optional, auto-detected)
   --timeout 300 \        # seconds per request (default: 300)
   --retries 2 \          # attempts on connection errors (default: 2)
@@ -263,6 +266,18 @@ The client auto-detects which layout your project uses:
 |--------|-----------|---------|
 | `flat` | One JSON file per locale | `locales/en.json`, `locales/de.json` |
 | `grouped` | One subdirectory per locale | `locales/en/auth.json`, `locales/de/auth.json` |
+
+### Several applications in one project
+
+Give each application a prefix of its own, the same for push and pull:
+
+```bash
+npx translations-push --path apps/web/locales --prefix app-     # auth.json → group app-auth
+npx translations-pull --path apps/web/locales --prefix app-     # app-auth → auth.json, nothing else
+```
+
+No prefix may be the beginning of another one (`app-` and `app-admin-`): the shorter one takes
+the groups of both. An application without a prefix pulls every group of the project.
 
 ### Lists and sentence keys
 

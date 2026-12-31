@@ -5,6 +5,7 @@ import { resolve, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { readLocales } from '../langReader.js'
 import { pushLocale, resolveRequestOptions } from '../apiClient.js'
+import { addGroupPrefix, resolveGroupPrefix } from '../groupPrefix.js'
 import { summarizePush, formatPushSummary } from '../pushSummary.js'
 import type { PushResult } from '../types.js'
 
@@ -88,6 +89,7 @@ async function main(): Promise<void> {
   )
   const onlyLocale = (flags['locale'] as string | undefined) ?? null
   const overwrite = flags['overwrite'] !== 'false' && flags['overwrite'] !== false
+  const groupPrefix = resolveGroupPrefix(flags['prefix'])
   const dryRun = flags['dryRun'] === true || flags['dryRun'] === 'true'
   const excludeFiles =
     typeof flags['exclude'] === 'string' ? flags['exclude'].split(',') : []
@@ -102,7 +104,10 @@ async function main(): Promise<void> {
     process.exit(1)
   }
 
-  let locales = readLocales(localesPath, excludeFiles)
+  let locales = readLocales(localesPath, excludeFiles).map(({ locale, groups }) => ({
+    locale,
+    groups: addGroupPrefix(groups, groupPrefix),
+  }))
 
   if (locales.length === 0) {
     // Asked to push and pushed nothing — usually a wrong --path, so do not call it a success.

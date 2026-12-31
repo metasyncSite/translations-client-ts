@@ -2,6 +2,18 @@
 
 All notable changes to this package are documented here.
 
+## 1.4.0
+
+Nothing changes without the new option.
+
+### Added
+
+- **Several applications in one project.** `--prefix app-` (or `TRANSLATIONS_PREFIX`) for both
+  commands: push names the groups `app-auth`, `app-menu`; pull takes only the groups with that
+  prefix and writes `auth.json`, `menu.json`. A locale without such groups is reported as failed
+  and its files are left alone.
+- `addGroupPrefix()` and `takeGroupPrefix()` are exported.
+
 ## 1.3.0
 
 Projects without lists and without sentences for keys get the same files as from 1.2.1.
