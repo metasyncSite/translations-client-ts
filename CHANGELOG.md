@@ -2,6 +2,26 @@
 
 All notable changes to this package are documented here.
 
+## 1.3.0
+
+Projects without lists and without sentences for keys get the same files as from 1.2.1.
+
+### Fixed
+
+- **Lists were pushed as one string joined with commas** (`[object Object]` for a list of
+  objects). They are now pushed as a key per item (`steps.0`, `steps.1`), and pulled back as
+  a list where a local file of any locale has one. The old `steps` key may stay on the
+  server: pull prefers the items, and it can be deleted there.
+- **Pull split sentence keys at their dots** (`"Saved. Go on."` in Laravel's JSON files).
+  Such keys are now kept whole.
+
+### Added
+
+- `translations-pull --skip-locale uk` leaves the files of the source language alone.
+- A warning names a locale file that does not parse; it used to be skipped in silence.
+- `flatten()`, `shapeOf()` and the `LocaleShape` type are exported; `unflatten()` takes a
+  shape as an optional second argument.
+
 ## 1.2.1
 
 ### Fixed

@@ -117,6 +117,10 @@ async function main(): Promise<void> {
       'src/locales',
   )
   const onlyLocale = (flags['locale'] as string | undefined) ?? null
+  const skipLocales =
+    typeof flags['skipLocale'] === 'string'
+      ? flags['skipLocale'].split(',').map((code) => code.trim())
+      : []
   const dryRun = flags['dryRun'] === true || flags['dryRun'] === 'true'
   const forcedLayout = (flags['layout'] as LocaleLayout | undefined) ?? null
   const requestOptions = resolveRequestOptions({
@@ -141,6 +145,19 @@ async function main(): Promise<void> {
       console.error(`Error: locale "${onlyLocale}" not found in Translation Manager.`)
       process.exit(1)
     }
+  }
+
+  if (flags['skipLocale'] === true) {
+    // Without a value nothing would be skipped, and the source language would be overwritten.
+    console.error('Error: --skip-locale needs a locale code, e.g. --skip-locale uk')
+    process.exit(1)
+  }
+
+  locales = locales.filter((code) => !skipLocales.includes(code))
+
+  if (locales.length === 0) {
+    console.error('Error: every locale is skipped, there is nothing to pull.')
+    process.exit(1)
   }
 
   const layout: LocaleLayout = forcedLayout ?? detectLayout(localesPath) ?? 'grouped'

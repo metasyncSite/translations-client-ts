@@ -197,6 +197,7 @@ npx translations-pull \
   --token your-api-token \
   --path src/locales \
   --locale de \          # pull only this locale (optional)
+  --skip-locale uk \     # leave these locales' files alone, comma-separated (optional)
   --layout grouped \     # force layout: flat | grouped (optional, auto-detected)
   --timeout 300 \        # seconds per request (default: 300)
   --retries 2 \          # attempts on connection errors (default: 2)
@@ -262,6 +263,17 @@ The client auto-detects which layout your project uses:
 |--------|-----------|---------|
 | `flat` | One JSON file per locale | `locales/en.json`, `locales/de.json` |
 | `grouped` | One subdirectory per locale | `locales/en/auth.json`, `locales/de/auth.json` |
+
+### Lists and sentence keys
+
+A list is pushed as a key per item: `{ "steps": ["A", "B"] }` → `steps.0`, `steps.1`.
+
+Pull writes it back as a list where a local file of any locale has a list in that place, so
+keep the source language's files in the project. Otherwise, or when an item is missing in the
+middle, the result is an object, `{ "0": "A", "1": "B" }`.
+
+A key that is a sentence (`"Saved. Go on."`, as in Laravel's JSON files) is not split at its
+dots: when a local file has that key, or when a dot ends it or is followed by a space.
 
 ---
 

@@ -1,16 +1,114 @@
-import { existsSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { join, dirname } from 'node:path'
 import type { FlatKeys, LocaleGroups } from './types.js'
 
 /**
+ * What the flat keys cannot tell by themselves, read from the locale files on disk.
+ *
+ * 'steps.0' is an item of a list or a key '0' of an object, and 'A. B' is a sentence or a
+ * path. Without a file that says so, a key is read as a path of objects.
+ */
+export interface LocaleShape {
+  /** Paths that hold a list, numbers in them as `*`: 'steps', 'faq.*.answers' */
+  lists: ReadonlySet<string>
+  /** Top-level keys with a dot in them, as they are */
+  wholeKeys: ReadonlySet<string>
+}
+
+const NO_SHAPE: LocaleShape = { lists: new Set(), wholeKeys: new Set() }
+
+const shapeKey = (path: readonly string[]): string =>
+  path.map((part) => (/^\d+$/.test(part) ? '*' : part)).join('.')
+
+/** The shape of some parsed locale files; a list in any of them is a list in all */
+export function shapeOf(files: readonly unknown[]): LocaleShape {
+  const lists = new Set<string>()
+  const wholeKeys = new Set<string>()
+
+  const walk = (value: unknown, path: string[]): void => {
+    if (value === null || typeof value !== 'object') {
+      return
+    }
+
+    if (Array.isArray(value)) {
+      lists.add(shapeKey(path))
+    }
+
+    for (const [key, inner] of Object.entries(value)) {
+      if (path.length === 0 && key.includes('.')) {
+        wholeKeys.add(key)
+      }
+
+      walk(inner, [...path, key])
+    }
+  }
+
+  for (const file of files) {
+    walk(file, [])
+  }
+
+  return { lists, wholeKeys }
+}
+
+/**
+ * The path a flat key stands for: 'auth.login' → ['auth', 'login'].
+ *
+ * Laravel's JSON files use whole sentences as keys ('Saved. Go on.'). Their dots separate
+ * nothing: such a key is kept whole when a local file has it, or when the dot ends the key
+ * or is followed by a space, which no nested key has.
+ */
+function keyPath(key: string, shape: LocaleShape): string[] {
+  const parts = key.split('.')
+  const sentence = shape.wholeKeys.has(key) || parts.some((part) => part === '' || /^\s/.test(part))
+
+  return sentence ? [key] : parts
+}
+
+/** Turn the objects that stand where the shape has a list back into lists */
+function restoreLists(value: unknown, path: string[], shape: LocaleShape): unknown {
+  const isList = shape.lists.has(shapeKey(path))
+
+  if (isList && value === '') {
+    // how an empty list is pushed
+    return []
+  }
+
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return value
+  }
+
+  const object = value as Record<string, unknown>
+
+  for (const key of Object.keys(object)) {
+    object[key] = restoreLists(object[key], [...path, key], shape)
+  }
+
+  // Integer-like keys come first and in ascending order. With a gap it stays an object:
+  // a list would silently shift its items.
+  return isList && Object.keys(object).every((key, index) => key === String(index))
+    ? Object.values(object)
+    : object
+}
+
+/**
  * Restore dot-notation flat keys back to a nested object.
  * { 'auth.login': 'Login' } → { auth: { login: 'Login' } }
+ *
+ * With a shape that has a list there, { 'steps.0': 'A', 'steps.1': 'B' } → { steps: ['A', 'B'] }
  */
-export function unflatten(flat: FlatKeys): Record<string, unknown> {
+export function unflatten(flat: FlatKeys, shape: LocaleShape = NO_SHAPE): Record<string, unknown> {
   const result: Record<string, unknown> = {}
 
   for (const [dotKey, value] of Object.entries(flat)) {
-    const parts = dotKey.split('.')
+    const parts = keyPath(dotKey, shape)
     let cursor = result
 
     for (let i = 0; i < parts.length - 1; i++) {
@@ -23,11 +121,46 @@ export function unflatten(flat: FlatKeys): Record<string, unknown> {
       cursor = cursor[part] as Record<string, unknown>
     }
 
-    cursor[parts[parts.length - 1]!] = value
+    const last = parts[parts.length - 1]!
+
+    // Versions before 1.3.0 pushed a list as one string, and the server may still have it
+    // beside the items: the items win.
+    if (typeof cursor[last] === 'object' && cursor[last] !== null && shape.lists.has(shapeKey(parts))) {
+      continue
+    }
+
+    cursor[last] = value
+  }
+
+  for (const key of Object.keys(result)) {
+    result[key] = restoreLists(result[key], [key], shape)
   }
 
   return result
 }
+
+/** Every locale's file of this name that is there and parses */
+function localFiles(paths: readonly string[]): unknown[] {
+  return paths.flatMap((path) => {
+    try {
+      return [JSON.parse(readFileSync(path, 'utf8')) as unknown]
+    } catch {
+      return []
+    }
+  })
+}
+
+/** The shape of the files that lie in the locales directory itself: en.json, uk.json */
+const rootShape = (localesPath: string): LocaleShape =>
+  shapeOf(
+    localFiles(
+      entriesOf(localesPath)
+        .filter((name) => name.endsWith('.json'))
+        .map((name) => join(localesPath, name)),
+    ),
+  )
+
+const entriesOf = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir) : [])
 
 /**
  * Reject a locale code or group name that would escape the locales directory.
@@ -97,14 +230,15 @@ export function writeGroupedLocale(
   const safeLocale = assertSafeSegment(locale, 'locale')
 
   for (const [groupName, flatKeys] of Object.entries(groups)) {
-    const nested = unflatten(flatKeys)
-
     if (groupName === '_json') {
+      const nested = unflatten(flatKeys, rootShape(localesPath))
       const filePath = join(localesPath, `${safeLocale}.json`)
       writeJson(filePath, nested)
       written.push(filePath)
     } else {
       const safeGroup = assertSafeSegment(groupName, 'group name')
+      const siblings = entriesOf(localesPath).map((name) => join(localesPath, name, `${safeGroup}.json`))
+      const nested = unflatten(flatKeys, shapeOf(localFiles(siblings)))
       const filePath = join(localesPath, safeLocale, `${safeGroup}.json`)
       writeJson(filePath, nested)
       written.push(filePath)
@@ -130,7 +264,7 @@ export function writeFlatLocale(
     Object.assign(merged, flatKeys)
   }
 
-  const nested = unflatten(merged)
+  const nested = unflatten(merged, rootShape(localesPath))
   const filePath = join(localesPath, `${assertSafeSegment(locale, 'locale')}.json`)
   writeJson(filePath, nested)
 

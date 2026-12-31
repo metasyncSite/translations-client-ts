@@ -5,14 +5,15 @@ import type { FlatKeys, LocaleData, LocaleGroups, LocaleLayout } from './types.j
 /**
  * Flatten a nested object into dot-notation keys.
  * { auth: { login: 'Login' } } → { 'auth.login': 'Login' }
+ * A list becomes a key per item: { steps: ['A', 'B'] } → { 'steps.0': 'A', 'steps.1': 'B' }
  */
-function flatten(obj: Record<string, unknown>, prefix = ''): FlatKeys {
+export function flatten(obj: Record<string, unknown>, prefix = ''): FlatKeys {
   const result: FlatKeys = {}
 
   for (const [key, value] of Object.entries(obj)) {
     const fullKey = prefix ? `${prefix}.${key}` : key
 
-    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    if (value !== null && typeof value === 'object' && !(Array.isArray(value) && value.length === 0)) {
       Object.assign(result, flatten(value as Record<string, unknown>, fullKey))
     } else {
       result[fullKey] = String(value ?? '')
@@ -23,12 +24,14 @@ function flatten(obj: Record<string, unknown>, prefix = ''): FlatKeys {
 }
 
 /**
- * Read and parse a JSON file. Returns an empty object on failure.
+ * Read and parse a JSON file. Returns an empty object on failure, and says so: the keys of
+ * a file that does not parse are missing from the push.
  */
 function readJson(filePath: string): Record<string, unknown> {
   try {
     return JSON.parse(readFileSync(filePath, 'utf8')) as Record<string, unknown>
-  } catch {
+  } catch (error) {
+    console.warn(`Warning: ${filePath} is skipped: ${error instanceof Error ? error.message : String(error)}`)
     return {}
   }
 }
